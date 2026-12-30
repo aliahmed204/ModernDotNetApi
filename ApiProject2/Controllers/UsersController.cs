@@ -1,5 +1,5 @@
-﻿using ApiProject2.Models;
-using Microsoft.AspNetCore.Http;
+﻿using ApiProject2.Data;
+using ApiProject2.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiProject2.Controllers
@@ -8,25 +8,20 @@ namespace ApiProject2.Controllers
     [ApiController]
     public class UsersController : ControllerBase
     {
-        private readonly List<User> _users;
-        public UsersController()
+        private readonly AppBbContext _context;
+        public UsersController(AppBbContext _context)
         {
-            _users = new List<User>
-            {
-                new User { Id = 1, Name = "Ali", DateOfBirth = new DateOnly(1990, 1, 1) },
-                new User { Id = 2, Name = "John", DateOfBirth = new DateOnly(1985, 5, 15) },
-                new User { Id = 3, Name = "Jane", DateOfBirth = new DateOnly(1992, 10, 30) }
-            };
+            this._context = _context;
         }
         
         [HttpGet]
         public IActionResult GetUsers()
         {
-            var users = _users;
-            if (users == null || users.Count == 0)
+            var users = _context.users;
+            if (users == null || users.Count() == 0)
                 return Ok("there is no users");
 
-            return Ok(_users);
+            return Ok(users);
         }
 
         [HttpGet("{id}")]
@@ -35,7 +30,7 @@ namespace ApiProject2.Controllers
             if (id <= 0)
                 return BadRequest("Invalid user ID.");
 
-            var user = _users.FirstOrDefault(u => u.Id == id);
+            var user = _context.users.FirstOrDefault(u => u.Id == id);
             if (user == null)
                 return NotFound("User not found.");
 
@@ -48,10 +43,11 @@ namespace ApiProject2.Controllers
             if (user == null)
                 return BadRequest("User data is required.");
             
-            var newUser = _users.FirstOrDefault(u => u.Id == user.Id);
+            var newUser = _context.users.FirstOrDefault(u => u.Id == user.Id);
             if(newUser == null)
             {
-                _users.Add(user);
+                _context.users.Add(user);
+                _context.SaveChanges();
                 return Ok("User created!");
             }
 
@@ -70,11 +66,12 @@ namespace ApiProject2.Controllers
             if (id <= 0)
                 return BadRequest("Invalid user ID.");
 
-            var user = _users.FirstOrDefault(u => u.Id == id);
+            var user = _context.users.FirstOrDefault(u => u.Id == id);
             if (user == null)
                 return NotFound("User not found.");
 
-            _users.Remove(user);
+            _context.users.Remove(user);
+            _context.SaveChanges();
 
             return Ok($"User deleted successfully. {user.Name}");
         }
